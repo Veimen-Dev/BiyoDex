@@ -14,9 +14,7 @@
     "validate": "npm run typecheck && npm run lint && npm run build",
     "pin-images": "node scripts/pin-plant-images.mjs",
     "create-admin": "node --env-file=.env.local scripts/create-admin.mjs",
-    "db:migrate-profile-images": "node --env-file=.env.local scripts/migrate-profile-images.mjs",
-    "seed-candidate-regions": "node --env-file=.env.local --experimental-strip-types scripts/seed-candidate-regions.mjs",
-    "seed-biodiversity-expansion": "node --env-file=.env.local scripts/seed-biodiversity-expansion.mjs"
+    "seed-candidate-regions": "node --env-file=.env.local --experimental-strip-types scripts/seed-candidate-regions.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",

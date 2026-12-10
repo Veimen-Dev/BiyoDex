@@ -19,7 +19,7 @@ export function FarmLeadSection({ speciesSlug }: { speciesSlug: string }) {
       const region = regions.find((item) => item.psgcCode === lead.regionPsgc);
       const href = safeWebUrl(lead.sourceUrl);
       return <article className="farm-lead-card" key={lead.id}>
-        <div className="farm-lead-card-top"><span className="field-label">{lead.kind.toUpperCase()}</span><span className="status-badge status-neutral"><i/>{lead.status}</span></div>
+        <div className="farm-lead-card-top"><span className="field-label">{lead.kind.toUpperCase()}</span><span className="status-badge status-neutral"><i/>{href ? "CANDIDATE · CITATION LINKED" : "CANDIDATE · NO CITATION LINK"}</span></div>
         <strong>{region?.name ?? "Region not identified"}{lead.sourceDate ? ` · ${lead.sourceDate}` : ""}</strong>
         <p>{lead.summary}</p>
         {href ? <a href={href} target="_blank" rel="noreferrer">{lead.sourceTitle} ↗</a> : <small>{lead.sourceTitle}</small>}

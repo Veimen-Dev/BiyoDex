@@ -39,7 +39,7 @@ export default async function CommandCenter() {
       </div>
 
       <div className="command-lower">
-        <Panel className="readiness-panel"><div className="readiness-icon" aria-hidden="true">{String(plants.length).padStart(2, "0")}</div><div className="readiness-copy"><span>{connected ? "CONNECTED SPECIES INDEX" : "LOCAL SOURCE INDEX"}</span><strong>{plants.length} plant profiles available</strong><p>{connected ? "Species and medicinal profiles load from Neon; linked claims remain marked with their evidence and review state." : "Using the supplied local index until DATABASE_URL is configured."}</p></div><StatusBadge>{connected ? "DATABASE CONNECTED" : "LOCAL SOURCE SET"}</StatusBadge></Panel>
+        <Panel className="readiness-panel"><div className="readiness-icon" aria-hidden="true">{String(plants.length).padStart(2, "0")}</div><div className="readiness-copy"><span>{connected ? "CONNECTED SPECIES INDEX" : "LOCAL SOURCE INDEX"}</span><strong>{plants.length} species records available</strong><p>{connected ? "Species and medicinal profiles load from Neon; linked claims retain their evidence and record-review state." : "Using the supplied local plant profiles until DATABASE_URL is configured."}</p></div><StatusBadge>{connected ? "DATABASE CONNECTED" : "LOCAL SOURCE SET"}</StatusBadge></Panel>
         <Panel className="evidence-note"><div className="eyebrow">EVIDENCE PRINCIPLE</div><p>Traditional knowledge, laboratory findings, clinical evidence, and regulatory information are distinct record types.</p></Panel>
       </div>
       <p className="source-footnote">Current source set: {sourceNames.join(" · ")}. Source labels have not been treated as independent verification.</p>

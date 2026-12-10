@@ -6,11 +6,10 @@ const candidate = (id: string, speciesSlug: string, regionPsgc: string, evidence
   speciesSlug,
   regionPsgc,
   kind: "Published flora regional distribution",
-  summary: `${evidence} The regional plant association is sourced, but this is a candidate administrative-region match from province-level flora records, not a georeferenced specimen or confirmed current population; needs verification.`,
+  summary: `${evidence} This is a candidate administrative-region match from province-level flora records, not a georeferenced specimen or confirmed current population. Review the province-to-region match against the cited record.`,
   sourceTitle: `Co’s Digital Flora of the Philippines · ${family}`,
   sourceUrl: `${flora}${family}.html`,
   sourceDate: "Accessed 2026",
-  status: "NEEDS VERIFICATION",
 });
 
 export const regionCandidates: FarmLead[] = [

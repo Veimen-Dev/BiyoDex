@@ -2,8 +2,6 @@ import { neon } from "@neondatabase/serverless";
 import { herbProfiles, type HerbProfile } from "@/features/herbdex/plants";
 
 export type PlantRecord = HerbProfile & {
-  kingdom: string;
-  category: string;
   description: string | null;
   ecologyNote: string | null;
   originStatus: string;
@@ -16,7 +14,6 @@ export type PlantRecord = HerbProfile & {
   distributionRecords: DistributionRecord[];
   databaseSources: DatabaseSource[];
   medicinalClaims: MedicinalClaim[];
-  profileImage: DatabasePlantImage | null;
   databaseImages: DatabasePlantImage[];
 };
 
@@ -93,10 +90,10 @@ export type RegionalPlantRecord = {
 };
 
 function localRecord(profile: HerbProfile): PlantRecord {
+  const hasCitation = profile.references.some((reference) => /^https?:\/\//i.test(reference.url));
   return {
     ...profile,
-    kingdom: "PLANTAE",
-    category: "Medicinal plant",
+    sourceStatus: hasCitation ? "LOCAL PROFILE · CITATION LINKS AVAILABLE" : "LOCAL PROFILE · NO CITATION LINK",
     description: null,
     ecologyNote: null,
     originStatus: "UNKNOWN",
@@ -109,7 +106,6 @@ function localRecord(profile: HerbProfile): PlantRecord {
     distributionRecords: [],
     databaseSources: [],
     medicinalClaims: [],
-    profileImage: null,
     databaseImages: [],
   };
 }
@@ -117,7 +113,7 @@ function localRecord(profile: HerbProfile): PlantRecord {
 async function queryPlants(search = "", slug?: string, medicinalOnly = false): Promise<PlantRecord[]> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
-    const profiles = slug ? herbProfiles.filter((plant) => plant.slug === slug) : herbProfiles;
+    const profiles = (slug ? herbProfiles.filter((plant) => plant.slug === slug) : herbProfiles);
     const query = search.trim().toLocaleLowerCase();
     return profiles
       .filter((plant) => !query || [plant.name, plant.scientificName, plant.family, ...(plant.keywords ?? [])].join(" ").toLocaleLowerCase().includes(query))
@@ -127,11 +123,9 @@ async function queryPlants(search = "", slug?: string, medicinalOnly = false): P
   const sql = neon(connectionString);
   let records;
   try {
-  records = await sql`
+  records = await sql.query(`
     SELECT
       s.slug,
-      s.kingdom::text AS kingdom,
-      COALESCE(c.name, 'Species') AS category,
       s."commonName" AS name,
       s."scientificName",
       COALESCE(f.name, 'Unknown family') AS family,
@@ -139,18 +133,12 @@ async function queryPlants(search = "", slug?: string, medicinalOnly = false): P
       s."ecologyNote",
       s."originStatus"::text AS "originStatus",
       s."originNote",
-      s."profileImageUrl",
-      s."profileImageCaption",
-      s."profileImageCreator",
-      s."profileImageLicenseName",
-      s."profileImageLicenseUrl",
-      s."profileImageSourceUrl",
       s."taxonomyStatus"::text AS "taxonomyStatus",
       s.verification::text AS verification,
       mp."dohEndorsed" AS "dohEndorsed",
       mp.summary AS "medicinalSummary",
       mp."partsUsed" AS "partsUsed",
-      COALESCE((SELECT json_agg(json_build_object('url',i.url,'caption',i.caption,'creator',i.creator,'licenseName',i."licenseName",'licenseUrl',i."licenseUrl",'sourceUrl',i."sourceUrl")) FROM "Image" i WHERE i."speciesId"=s.id AND i."displayAllowed"=true AND (${slug ?? null}::text IS NOT NULL)),'[]'::json) AS "databaseImages",
+      '[]'::json AS "databaseImages",
       COALESCE((
         SELECT json_agg(json_build_object(
           'region', r.name,
@@ -214,26 +202,47 @@ async function queryPlants(search = "", slug?: string, medicinalOnly = false): P
       ), '[]'::json) AS "medicinalClaims"
     FROM "Species" s
     LEFT JOIN "Family" f ON f.id = s."familyId"
-    LEFT JOIN "Category" c ON c.id = s."categoryId"
     LEFT JOIN "MedicinalProfile" mp ON mp."speciesId" = s.id
-    WHERE (${search.trim()} = ''
-      OR s."commonName" ILIKE '%' || ${search.trim()} || '%'
-      OR s."scientificName" ILIKE '%' || ${search.trim()} || '%'
-      OR COALESCE(f.name, '') ILIKE '%' || ${search.trim()} || '%'
+    WHERE ($1 = ''
+      OR s."commonName" ILIKE '%' || $1 || '%'
+      OR s."scientificName" ILIKE '%' || $1 || '%'
+      OR COALESCE(f.name, '') ILIKE '%' || $1 || '%'
       OR EXISTS (
         SELECT 1 FROM "SpeciesName" sn
-        WHERE sn."speciesId" = s.id AND sn.name ILIKE '%' || ${search.trim()} || '%'
+        WHERE sn."speciesId" = s.id AND sn.name ILIKE '%' || $1 || '%'
       ))
-      AND (${slug ?? null}::text IS NULL OR s.slug = ${slug ?? null})
-      AND (NOT ${medicinalOnly}::boolean OR COALESCE(mp."dohEndorsed", false) = true)
+      AND ($2::text IS NULL OR s.slug = $2)
+      AND (NOT $3::boolean OR COALESCE(mp."dohEndorsed", false) = true)
     ORDER BY s."commonName"
-  `;
+  `, [search.trim(), slug ?? null, medicinalOnly]);
   } catch (error) {
     console.error("BiyoDex plant query failed; showing the local species index as a fallback.", error);
     const profiles = slug ? herbProfiles.filter((plant) => plant.slug === slug) : herbProfiles;
     const query = search.trim().toLocaleLowerCase();
     return profiles.filter((plant) => !query || [plant.name, plant.scientificName, plant.family, ...(plant.keywords ?? [])].join(" ").toLocaleLowerCase().includes(query)).map(localRecord);
   }
+
+  let imageRecords: { slug: string; images: DatabasePlantImage[] }[] = [];
+  try {
+    imageRecords = await sql`
+      SELECT s.slug,
+        json_agg(json_build_object(
+          'url', i.url,
+          'caption', i.caption,
+          'creator', i.creator,
+          'licenseName', i."licenseName",
+          'licenseUrl', i."licenseUrl",
+          'sourceUrl', i."sourceUrl"
+        ) ORDER BY i.id) AS images
+      FROM "Image" i
+      JOIN "Species" s ON s.id = i."speciesId"
+      WHERE i."displayAllowed" = true
+      GROUP BY s.slug
+    ` as unknown as typeof imageRecords;
+  } catch (error) {
+    console.error("BiyoDex image query failed; species profiles will load without database images.", error);
+  }
+  const imagesBySlug = new Map(imageRecords.map((record) => [record.slug, record.images ?? []]));
 
   return records.map((record) => {
     const profile = herbProfiles.find((plant) => plant.slug === record.slug);
@@ -247,12 +256,14 @@ async function queryPlants(search = "", slug?: string, medicinalOnly = false): P
         taxonomicNote: undefined,
       }),
       slug: record.slug,
-      kingdom: record.kingdom ?? "PLANTAE",
-      category: record.category ?? "Species",
       name: record.name,
       scientificName: record.scientificName,
       family: record.family ?? "Unknown family",
-      sourceStatus: `${verification} · taxonomy ${taxonomyStatus.toLowerCase()}`,
+      sourceStatus: verification === "VERIFIED"
+        ? "RECORD VERIFIED"
+        : (record.databaseSources ?? []).some((source: DatabaseSource) => source.url && /^https?:\/\//i.test(source.url))
+          ? "CITATIONS LINKED · REVIEW PENDING"
+          : "NO CITATION LINK",
       botanicalSummary: record.description ?? profile?.botanicalSummary ?? "No botanical description is recorded yet.",
       sourceHabitat: record.ecologyNote ?? profile?.sourceHabitat ?? "No habitat note is recorded yet.",
       philippineStatus: record.originNote ?? `Origin status: ${record.originStatus.toLowerCase()}.`,
@@ -268,15 +279,7 @@ async function queryPlants(search = "", slug?: string, medicinalOnly = false): P
       distributionRecords: record.distributionRecords ?? [],
       databaseSources: record.databaseSources ?? [],
       medicinalClaims: record.medicinalClaims ?? [],
-      profileImage: record.profileImageUrl ? {
-        url: record.profileImageUrl,
-        caption: record.profileImageCaption,
-        creator: record.profileImageCreator,
-        licenseName: record.profileImageLicenseName,
-        licenseUrl: record.profileImageLicenseUrl,
-        sourceUrl: record.profileImageSourceUrl,
-      } : null,
-      databaseImages: record.databaseImages ?? [],
+      databaseImages: imagesBySlug.get(record.slug) ?? [],
     };
   });
 }

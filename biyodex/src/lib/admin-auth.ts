@@ -8,10 +8,6 @@ const COOKIE = "biyodex_admin";
 const SESSION_SECONDS = 60 * 60 * 8;
 const secret = () => process.env.ADMIN_SESSION_SECRET || process.env.DATABASE_URL;
 
-export class AdminAuthUnavailableError extends Error {
-  constructor() { super("Admin access could not be checked because the database is unavailable."); }
-}
-
 export function hashAdminPassword(password: string, salt = randomBytes(16).toString("hex")) {
   return `scrypt:${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
 }
@@ -48,25 +44,22 @@ export async function clearAdminSession() {
 }
 
 export async function getAdminSession(): Promise<{ id: string; email: string; displayName: string | null } | null> {
+  if (!process.env.DATABASE_URL || !secret()) return null;
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
-  if (!process.env.DATABASE_URL || !secret()) throw new AdminAuthUnavailableError();
   const [userId, expiry, supplied] = token.split(".");
   if (!userId || !expiry || !supplied || Number(expiry) < Math.floor(Date.now() / 1000)) return null;
   const expected = Buffer.from(signature(`${userId}.${expiry}`));
   const actual = Buffer.from(supplied);
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
-  let rows;
   try {
     const sql = neon(process.env.DATABASE_URL);
-    rows = await sql`SELECT id, email, name FROM "User" WHERE id = ${Number(userId)} AND lower(role::text) = 'admin' LIMIT 1`;
-  } catch (error) {
-    const details = typeof error === "object" && error !== null ? error as { code?: unknown; table?: unknown; column?: unknown } : {};
-    console.warn("Admin role verification failed", { code: details.code, table: details.table, column: details.column });
-    throw new AdminAuthUnavailableError();
+    const rows = await sql`SELECT id, email, name FROM "User" WHERE id = ${Number(userId)} AND lower(role::text) = 'admin' LIMIT 1`;
+    const user = rows[0] as { id: number; email: string; name: string } | undefined;
+    return user ? { id: String(user.id), email: user.email, displayName: user.name } : null;
+  } catch {
+    return null;
   }
-  const user = rows[0] as { id: number; email: string; name: string } | undefined;
-  return user ? { id: String(user.id), email: user.email, displayName: user.name } : null;
 }
 
 export async function requireAdmin() {

@@ -15,7 +15,7 @@ export default async function Page() {
     <div className="eyebrow"><span>MODULE 04</span><span className="eyebrow-line"/><span>ECOLOGICAL ANALYSIS</span></div>
     <div className="module-heading"><div><h1>EcoLab</h1><p>Ecological fields and evidence coverage from the connected species and occurrence records.</p></div><span className="status-badge status-neutral"><i/>{process.env.DATABASE_URL ? "LIVE DATABASE SUMMARY" : "DATABASE NOT CONFIGURED"}</span></div>
     <div className="eco-grid">
-      <Panel className="eco-card"><span className="field-label">INDEXED TAXA</span><strong>{species.length || "—"}</strong><p>This medicinal-plant collection is not a complete Philippine flora inventory.</p></Panel>
+      <Panel className="eco-card"><span className="field-label">INDEXED TAXA</span><strong>{species.length || "—"}</strong><p>This is a growing biodiversity index; missing records do not establish species absence.</p></Panel>
       <Panel className="eco-card"><span className="field-label">ECOLOGY NOTES</span><strong>{ecologyNotes} / {species.length || "—"}</strong><p>Species with an ecology note recorded in the database.</p></Panel>
       <Panel className="eco-card"><span className="field-label">OCCURRENCE RECORDS</span><strong>{occurrences.length || "—"}</strong><p>{coordinateRecords} records have latitude and longitude; unmapped records stay unplotted.</p></Panel>
       <Panel className="eco-card"><span className="field-label">CONSERVATION STATUS</span><strong>{conservationAssessments} / {species.length || "—"}</strong><p>Species with a status value. The database does not currently expose assessment authority or date fields.</p></Panel>
