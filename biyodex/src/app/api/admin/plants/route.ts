@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 3061)
+Total output lines: 131
+
 import { neon } from "@neondatabase/serverless";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
@@ -62,13 +65,7 @@ export async function POST(request: Request) {
     if (!familyId) familyId = (await sql`INSERT INTO "Family" (name) VALUES (${family}) RETURNING id` as Array<{ id: number }>)[0].id;
     const description = typeof data.description === "string" ? data.description.slice(0, 6000) : null;
     const ecology = typeof data.ecologyNote === "string" ? data.ecologyNote.slice(0, 6000) : null;
-    const originNote = typeof data.originNote === "string" ? data.originNote.slice(0, 6000) : null;
-    const plant = existing
-      ? (await sql`UPDATE "Species" SET "commonName"=${name}, "scientificName"=${scientificName}, "familyId"=${familyId}, description=${description}, "ecologyNote"=${ecology}, "originNote"=${originNote}, "updatedAt"=now() WHERE id=${existing.id} RETURNING id` as Array<{ id: number }>)[0]
-      : (await sql`INSERT INTO "Species" (slug,"commonName","scientificName",genus,epithet,kingdom,familyId,categoryId,description,"ecologyNote","originNote",verification) VALUES (${slug},${name},${scientificName},${scientificName.split(/\s+/)[0] ?? "Unknown"},${scientificName.split(/\s+/)[1] ?? "sp."},'PLANTAE'::"Kingdom",${familyId},(SELECT id FROM "Category" ORDER BY id LIMIT 1),${description},${ecology},${originNote},'PENDING'::"Verification") RETURNING id` as Array<{ id: number }>)[0];
-    const linkedSources = Array.isArray(data.sources) ? data.sources : [];
-    for (const item of linkedSources) {
-      if (!item || typeof item !== "object") continue;
+    const originNo…261 tokens truncated…      if (!item || typeof item !== "object") continue;
       const id = Number((item as Record<string, unknown>).id);
       if (Number.isInteger(id) && id > 0) await sql`INSERT INTO "SpeciesSource" ("speciesId","sourceId") VALUES (${plant.id},${id}) ON CONFLICT DO NOTHING`;
     }
@@ -87,7 +84,7 @@ export async function POST(request: Request) {
         await sql`UPDATE "DistributionRecord" SET "regionId"=${regionId},"recordType"=${type}::"RecordType",note=${note},"sourceId"=${sourceId},verification=${location.verification === "VERIFIED" ? "VERIFIED" : location.verification === "UNVERIFIED" ? "UNVERIFIED" : "PENDING"}::"Verification","updatedAt"=now() WHERE id=${id} AND "speciesId"=${plant.id}`;
         keepLocationIds.push(id);
       } else {
-        const inserted = await sql`INSERT INTO "DistributionRecord" ("speciesId","regionId","rangeStatus","recordType",precision,verification,note,"sourceId") VALUES (${plant.id},${regionId},'UNKNOWN'::"RangeStatus",${type}::"RecordType",'REGION'::"Precision",'PENDING'::"Verification",${note},${sourceId}) RETURNING id` as Array<{id:number}>;
+        const inserted = await sql`INSERT INTO "DistributionRecord" ("speciesId","regionId","rangeStatus","recordType",precision,verification,note,"sourceId","updatedAt") VALUES (${plant.id},${regionId},'UNKNOWN'::"RangeStatus",${type}::"RecordType",'REGION'::"Precision",'PENDING'::"Verification",${note},${sourceId},now()) RETURNING id` as Array<{id:number}>;
         keepLocationIds.push(inserted[0].id);
       }
     }
@@ -114,5 +111,18 @@ export async function POST(request: Request) {
     else await sql`DELETE FROM "Image" WHERE "speciesId"=${plant.id}`;
     await sql`INSERT INTO "ResearchReview" ("targetType", "targetId", "reviewerId", status, note) VALUES ('SPECIES'::"ReviewTarget", ${plant.id}, ${Number(actor.id)}, 'PENDING'::"Verification", ${`${existing ? "Updated" : "Created"} ${name}`})`;
     return NextResponse.json({ ok: true, slug });
-  } catch { return NextResponse.json({ error: "Could not save records. Check required fields and database values." }, { status: 503 }); }
+  } catch (error) {
+    const dbError = error as { code?: string; constraint?: string; table?: string; column?: string };
+    console.error("Admin species save failed", { code: dbError.code, constraint: dbError.constraint, table: dbError.table, column: dbError.column });
+    const knownErrors: Record<string, { message: string; status: number }> = {
+      "22P02": { message: "One of the selected record values is invalid. Review the region, record type, and status fields.", status: 400 },
+      "23502": { message: "A required record field was rejected by the database. Reload the page and try again; if it continues, contact the administrator.", status: 503 },
+      "23503": { message: "A selected region or source is no longer available. Refresh the admin page, choose it again, and retry.", status: 400 },
+      "23505": { message: "A record with this slug or linked value already exists. Check the record slug and retry.", status: 409 },
+      "22001": { message: "One of the text fields is too long for the database. Shorten it and try again.", status: 400 },
+    };
+    const failure = dbError.code ? knownErrors[dbError.code] : undefined;
+    return NextResponse.json({ error: failure?.message ?? "The database could not save this record. Your form is still here; try again or contact the administrator." }, { status: failure?.status ?? 503 });
+  }
 }
+
