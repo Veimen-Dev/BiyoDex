@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 3061)
-Total output lines: 131
-
 import { neon } from "@neondatabase/serverless";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
@@ -65,7 +62,13 @@ export async function POST(request: Request) {
     if (!familyId) familyId = (await sql`INSERT INTO "Family" (name) VALUES (${family}) RETURNING id` as Array<{ id: number }>)[0].id;
     const description = typeof data.description === "string" ? data.description.slice(0, 6000) : null;
     const ecology = typeof data.ecologyNote === "string" ? data.ecologyNote.slice(0, 6000) : null;
-    const originNo…261 tokens truncated…      if (!item || typeof item !== "object") continue;
+    const originNote = typeof data.originNote === "string" ? data.originNote.slice(0, 6000) : null;
+    const plant = existing
+      ? (await sql`UPDATE "Species" SET "commonName"=${name}, "scientificName"=${scientificName}, "familyId"=${familyId}, description=${description}, "ecologyNote"=${ecology}, "originNote"=${originNote}, "updatedAt"=now() WHERE id=${existing.id} RETURNING id` as Array<{ id: number }>)[0]
+      : (await sql`INSERT INTO "Species" (slug,"commonName","scientificName",genus,epithet,kingdom,familyId,categoryId,description,"ecologyNote","originNote",verification,"updatedAt") VALUES (${slug},${name},${scientificName},${scientificName.split(/\s+/)[0] ?? "Unknown"},${scientificName.split(/\s+/)[1] ?? "sp."},'PLANTAE'::"Kingdom",${familyId},(SELECT id FROM "Category" WHERE slug='plant-species' LIMIT 1),${description},${ecology},${originNote},'PENDING'::"Verification",now()) RETURNING id` as Array<{ id: number }>)[0];
+    const linkedSources = Array.isArray(data.sources) ? data.sources : [];
+    for (const item of linkedSources) {
+      if (!item || typeof item !== "object") continue;
       const id = Number((item as Record<string, unknown>).id);
       if (Number.isInteger(id) && id > 0) await sql`INSERT INTO "SpeciesSource" ("speciesId","sourceId") VALUES (${plant.id},${id}) ON CONFLICT DO NOTHING`;
     }
