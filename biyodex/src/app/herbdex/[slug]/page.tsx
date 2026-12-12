@@ -16,7 +16,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   if (!plant) notFound();
   return <div className="module-page herb-page">
     <div className="eyebrow"><Link href="/herbdex">HERBDEX</Link><span className="eyebrow-line"/><span>PROFILE / {plant.slug.toUpperCase()}</span></div>
-    <div className="plant-detail-hero"><PlantCoverImage slug={plant.slug} name={plant.name} scientificName={plant.scientificName} variant="detail"/><div className="module-heading"><div><h1>{plant.name}</h1><p className="herb-scientific">{plant.taxonomicConflict ? plant.scientificName : <i>{plant.scientificName}</i>}</p></div><span className="status-badge status-neutral"><i/>{plant.sourceStatus}</span></div></div>
+    <div className="plant-detail-hero"><PlantCoverImage slug={plant.slug} name={plant.name} scientificName={plant.scientificName} variant="detail" profileImageUrl={plant.profileImageUrl}/><div className="module-heading"><div><h1>{plant.name}</h1><p className="herb-scientific">{plant.taxonomicConflict ? plant.scientificName : <i>{plant.scientificName}</i>}</p></div><span className="status-badge status-neutral"><i/>{plant.sourceStatus}</span></div></div>
     <section className="panel species-description"><div className="eyebrow">ABOUT THIS PLANT</div><p>{plant.botanicalSummary || "No plant description is recorded."}</p></section>
     <MedicinalRecord plant={plant}/>
     <PlantImageGallery slug={plant.slug} name={plant.name} scientificName={plant.scientificName} taxonomicConflict={plant.taxonomicConflict} databaseImages={plant.databaseImages}/>
