@@ -7,7 +7,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://upload.wikimedia.org https://thumb.wikimedia.org",
   "font-src 'self' data:",
-  `connect-src 'self' https://*.public.blob.vercel-storage.com${development ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
+  `connect-src 'self' https://vercel.com https://*.public.blob.vercel-storage.com${development ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
