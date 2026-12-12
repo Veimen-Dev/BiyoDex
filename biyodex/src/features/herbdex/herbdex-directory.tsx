@@ -40,7 +40,7 @@ export function HerbDexDirectory({ plants }: { plants: PlantRecord[] }) {
       </div>
     </section>
     {filteredPlants.length ? <div className="herb-grid" aria-live="polite">{filteredPlants.map((plant, index) => <Link className="herb-card" href={`/herbdex/${plant.slug}`} key={plant.slug}>
-      <div className="herb-card-top"><span className="card-code">PROFILE / {String(index + 1).padStart(2,"0")}</span><span className="card-arrow" aria-hidden="true">↗</span></div><PlantCoverImage slug={plant.slug} name={plant.name} scientificName={plant.scientificName}/>
+      <div className="herb-card-top"><span className="card-code">PROFILE / {String(index + 1).padStart(2,"0")}</span><span className="card-arrow" aria-hidden="true">↗</span></div><PlantCoverImage slug={plant.slug} name={plant.name} scientificName={plant.scientificName} profileImageUrl={plant.profileImageUrl}/>
       <h2>{plant.name}</h2><p className="herb-scientific">{plant.taxonomicConflict ? plant.scientificName : <i>{plant.scientificName}</i>}</p><div className="herb-card-foot"><span>{plant.family}</span><span>{plant.sourceStatus}</span></div>
     </Link>)}</div> : <section className="empty-panel" aria-live="polite"><div className="eyebrow">NO MATCHING HERBDEX PROFILE</div><h2>Try another search or filter</h2><p>Search by common name, scientific name, family, or a term in the medicinal record.</p><button className="herb-filter-reset" type="button" onClick={clearFilters}>CLEAR SEARCH AND FILTERS</button></section>}
   </>;
