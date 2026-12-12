@@ -5,7 +5,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org",
+  "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://upload.wikimedia.org https://thumb.wikimedia.org",
   "font-src 'self' data:",
   `connect-src 'self'${development ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
   "object-src 'none'",
