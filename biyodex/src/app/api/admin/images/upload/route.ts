@@ -9,9 +9,6 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 
 export async function POST(request: Request) {
-  const actor = await getAdminSession();
-  if (!actor) return NextResponse.json({ error: "Admin access required." }, { status: 401 });
-
   let body: HandleUploadBody;
   try {
     body = await request.json() as HandleUploadBody;
@@ -24,6 +21,8 @@ export async function POST(request: Request) {
       body,
       request,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
+        const actor = await getAdminSession();
+        if (!actor) throw new Error("Admin access required.");
         let kind: "profile" | "album" = "album";
         try {
           const parsed = JSON.parse(clientPayload ?? "{}") as { kind?: string };
@@ -40,9 +39,7 @@ export async function POST(request: Request) {
       },
       onUploadCompleted: async ({ blob, tokenPayload }) => {
         const payload = JSON.parse(tokenPayload ?? "{}") as { adminId?: string };
-        if (payload.adminId !== actor.id || !blob.url.startsWith("https://")) {
-          throw new Error("Upload authorization could not be confirmed.");
-        }
+        if (!payload.adminId || !blob.url.startsWith("https://")) throw new Error("Upload authorization could not be confirmed.");
       },
     });
 
