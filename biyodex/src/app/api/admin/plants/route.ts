@@ -115,9 +115,10 @@ export async function POST(request: Request) {
     await sql`INSERT INTO "ResearchReview" ("targetType", "targetId", "reviewerId", status, note) VALUES ('SPECIES'::"ReviewTarget", ${plant.id}, ${Number(actor.id)}, 'PENDING'::"Verification", ${`${existing ? "Updated" : "Created"} ${name}`})`;
     return NextResponse.json({ ok: true, slug });
   } catch (error) {
-    const dbError = error as { code?: string; constraint?: string; table?: string; column?: string };
-    console.error("Admin species save failed", { code: dbError.code, constraint: dbError.constraint, table: dbError.table, column: dbError.column });
+    const dbError = error as { code?: string; constraint?: string; table?: string; column?: string; message?: string };
+    console.error("Admin species save failed", { code: dbError.code, constraint: dbError.constraint, table: dbError.table, column: dbError.column, message: dbError.message });
     const knownErrors: Record<string, { message: string; status: number }> = {
+      "42703": { message: "The database is connected, but this save references a field missing from its schema. The admin error has been logged for investigation.", status: 503 },
       "22P02": { message: "One of the selected record values is invalid. Review the region, record type, and status fields.", status: 400 },
       "23502": { message: "A required record field was rejected by the database. Reload the page and try again; if it continues, contact the administrator.", status: 503 },
       "23503": { message: "A selected region or source is no longer available. Refresh the admin page, choose it again, and retry.", status: 400 },
