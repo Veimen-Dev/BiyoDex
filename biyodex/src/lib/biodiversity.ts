@@ -11,6 +11,7 @@ export type PlantRecord = HerbProfile & {
   dohEndorsed: boolean;
   medicinalSummary: string | null;
   partsUsed: string | null;
+  profileImageUrl: string | null;
   distributionRecords: DistributionRecord[];
   databaseSources: DatabaseSource[];
   medicinalClaims: MedicinalClaim[];
@@ -103,6 +104,7 @@ function localRecord(profile: HerbProfile): PlantRecord {
     dohEndorsed: true,
     medicinalSummary: null,
     partsUsed: null,
+    profileImageUrl: null,
     distributionRecords: [],
     databaseSources: [],
     medicinalClaims: [],
@@ -128,6 +130,7 @@ async function queryPlants(search = "", slug?: string, medicinalOnly = false): P
       s.slug,
       s."commonName" AS name,
       s."scientificName",
+      s."profileImageUrl" AS "profileImageUrl",
       COALESCE(f.name, 'Unknown family') AS family,
       s.description,
       s."ecologyNote",
@@ -278,6 +281,7 @@ async function queryPlants(search = "", slug?: string, medicinalOnly = false): P
       dohEndorsed: record.dohEndorsed ?? false,
       medicinalSummary: record.medicinalSummary,
       partsUsed: record.partsUsed,
+      profileImageUrl: record.profileImageUrl ?? null,
       distributionRecords: record.distributionRecords ?? [],
       databaseSources: record.databaseSources ?? [],
       medicinalClaims: record.medicinalClaims ?? [],
