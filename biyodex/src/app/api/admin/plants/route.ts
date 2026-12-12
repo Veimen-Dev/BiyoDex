@@ -11,7 +11,7 @@ export async function GET() {
   try {
     const plants = await sql`
       SELECT s.id, s.slug, s."commonName", s."scientificName", COALESCE(f.name, 'Unknown family') AS family,
-        s.description, s."ecologyNote", s."originNote", s.verification::text AS verification,
+        s.description, s."ecologyNote", s."originNote", s."profileImageUrl", s.verification::text AS verification,
         COALESCE((SELECT json_agg(json_build_object('id', d.id, 'regionId', d."regionId", 'rangeStatus', d."rangeStatus"::text,
           'recordType', d."recordType"::text, 'verification', d.verification::text, 'note', d.note,
           'sourceId', d."sourceId", 'sourceTitle', src.title, 'sourceUrl', src.url, 'provinceId', d."provinceId",
@@ -61,11 +61,13 @@ export async function POST(request: Request) {
     let familyId = (await sql`SELECT id FROM "Family" WHERE lower(name) = lower(${family}) LIMIT 1` as Array<{ id: number }>)[0]?.id;
     if (!familyId) familyId = (await sql`INSERT INTO "Family" (name) VALUES (${family}) RETURNING id` as Array<{ id: number }>)[0].id;
     const description = typeof data.description === "string" ? data.description.slice(0, 6000) : null;
+    const profileImageUrl = typeof data.profileImageUrl === "string" && /^https:\/\//i.test(data.profileImageUrl) ? data.profileImageUrl.slice(0, 2000) : null;
     const ecology = typeof data.ecologyNote === "string" ? data.ecologyNote.slice(0, 6000) : null;
     const originNote = typeof data.originNote === "string" ? data.originNote.slice(0, 6000) : null;
     const plant = existing
       ? (await sql`UPDATE "Species" SET "commonName"=${name}, "scientificName"=${scientificName}, "familyId"=${familyId}, description=${description}, "ecologyNote"=${ecology}, "originNote"=${originNote}, "updatedAt"=now() WHERE id=${existing.id} RETURNING id` as Array<{ id: number }>)[0]
       : (await sql`INSERT INTO "Species" (slug,"commonName","scientificName",genus,epithet,kingdom,"familyId","categoryId",description,"ecologyNote","originNote",verification,"updatedAt") VALUES (${slug},${name},${scientificName},${scientificName.split(/\s+/)[0] ?? "Unknown"},${scientificName.split(/\s+/)[1] ?? "sp."},'PLANTAE'::"Kingdom",${familyId},(SELECT id FROM "Category" WHERE slug='plant-species' LIMIT 1),${description},${ecology},${originNote},'PENDING'::"Verification",now()) RETURNING id` as Array<{ id: number }>)[0];
+    await sql`UPDATE "Species" SET "profileImageUrl"=${profileImageUrl}, "updatedAt"=now() WHERE id=${plant.id}`;
     const linkedSources = Array.isArray(data.sources) ? data.sources : [];
     for (const item of linkedSources) {
       if (!item || typeof item !== "object") continue;
