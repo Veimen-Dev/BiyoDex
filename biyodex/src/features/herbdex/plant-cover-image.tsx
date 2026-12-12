@@ -2,9 +2,10 @@ import Image from "next/image";
 import imageManifest from "@/features/herbdex/plant-images.json";
 
 type ManifestImage = { title: string; imageUrl: string; localPath?: string; artist: string; license: string };
-type Props = { slug: string; name: string; scientificName: string; variant?: "card" | "detail" };
+type Props = { slug: string; name: string; scientificName: string; variant?: "card" | "detail"; profileImageUrl?: string | null };
 
-export function PlantCoverImage({ slug, name, scientificName, variant = "card" }: Props) {
+export function PlantCoverImage({ slug, name, scientificName, variant = "card", profileImageUrl }: Props) {
+  if (profileImageUrl) return <figure className={`plant-cover plant-cover-${variant}`}><img src={profileImageUrl} alt={`${name} (${scientificName})`} loading={variant === "detail" ? "eager" : "lazy"} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}/><figcaption><span>ADMIN UPLOADED · SPECIES PROFILE</span></figcaption></figure>;
   const images = (imageManifest as Record<string, ManifestImage[]>)[slug] ?? [];
   const cover = images[0];
   if (!cover) return <div className={`plant-cover plant-cover-${variant}`} role="img" aria-label={`No photograph available for ${name}`}><span>PHOTO ARCHIVE PENDING</span></div>;
