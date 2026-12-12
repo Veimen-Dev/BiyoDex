@@ -65,7 +65,7 @@ export async function POST(request: Request) {
     const originNote = typeof data.originNote === "string" ? data.originNote.slice(0, 6000) : null;
     const plant = existing
       ? (await sql`UPDATE "Species" SET "commonName"=${name}, "scientificName"=${scientificName}, "familyId"=${familyId}, description=${description}, "ecologyNote"=${ecology}, "originNote"=${originNote}, "updatedAt"=now() WHERE id=${existing.id} RETURNING id` as Array<{ id: number }>)[0]
-      : (await sql`INSERT INTO "Species" (slug,"commonName","scientificName",genus,epithet,kingdom,familyId,categoryId,description,"ecologyNote","originNote",verification,"updatedAt") VALUES (${slug},${name},${scientificName},${scientificName.split(/\s+/)[0] ?? "Unknown"},${scientificName.split(/\s+/)[1] ?? "sp."},'PLANTAE'::"Kingdom",${familyId},(SELECT id FROM "Category" WHERE slug='plant-species' LIMIT 1),${description},${ecology},${originNote},'PENDING'::"Verification",now()) RETURNING id` as Array<{ id: number }>)[0];
+      : (await sql`INSERT INTO "Species" (slug,"commonName","scientificName",genus,epithet,kingdom,"familyId","categoryId",description,"ecologyNote","originNote",verification,"updatedAt") VALUES (${slug},${name},${scientificName},${scientificName.split(/\s+/)[0] ?? "Unknown"},${scientificName.split(/\s+/)[1] ?? "sp."},'PLANTAE'::"Kingdom",${familyId},(SELECT id FROM "Category" WHERE slug='plant-species' LIMIT 1),${description},${ecology},${originNote},'PENDING'::"Verification",now()) RETURNING id` as Array<{ id: number }>)[0];
     const linkedSources = Array.isArray(data.sources) ? data.sources : [];
     for (const item of linkedSources) {
       if (!item || typeof item !== "object") continue;
