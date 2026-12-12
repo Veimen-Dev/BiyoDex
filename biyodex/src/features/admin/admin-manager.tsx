@@ -20,6 +20,7 @@ export function AdminManager({ email }: { email: string }) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadMessage, setUploadMessage] = useState("");
   useEffect(() => { const timer = window.setTimeout(() => { fetch("/api/admin/plants", { cache: "no-store" }).then(async (response) => { if (response.status === 401) { router.replace("/admin/login"); return null; } const result = await response.json(); if (!response.ok) throw new Error(result.error ?? "Could not load records."); return result as Directory; }).then((result) => { if (result) setData(result); }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not load records.")); }, 0); return () => window.clearTimeout(timer); }, [router]);
   function edit(plant: AdminPlant) { setDraft({ ...plant, locations: plant.locations.map((location) => ({ ...location })), images: plant.images ?? [] }); setNotice(""); setError(""); window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -31,9 +32,9 @@ export function AdminManager({ email }: { email: string }) {
     if (!file) return;
     if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) { setError("Choose a JPG, PNG, WebP, or GIF image."); return; }
     if (file.size > 8 * 1024 * 1024) { setError("Image must be 8 MB or smaller."); return; }
-    setUploading(true); setError(""); setUploadMessage("");
+    setUploading(true); setUploadProgress(0); setError(""); setUploadMessage("");
     try {
-      const result = await upload(`${kind}/${draft.slug || "new-plant"}/${file.name}`, file, { access: "public", handleUploadUrl: "/api/admin/images/upload", clientPayload: JSON.stringify({ kind }) });
+      const result = await upload(`${kind}/${draft.slug || "new-plant"}/${file.name}`, file, { access: "public", handleUploadUrl: "/api/admin/images/upload", clientPayload: JSON.stringify({ kind }), abortSignal: AbortSignal.timeout(120000), onUploadProgress: ({ percentage }) => setUploadProgress(Math.round(percentage)) });
       if (kind === "profile") setDraft((current) => ({ ...current, profileImageUrl: result.url }));
       else if (typeof index === "number") updateImage(index, { url: result.url, sourceUrl: result.url });
       setUploadMessage(`${file.name} uploaded. Save the plant record to keep the image.`);
@@ -89,7 +90,7 @@ export function AdminManager({ email }: { email: string }) {
           </div>)}</div>
           <div className="section-heading admin-location-heading"><div><h3>Plant images and credits</h3><p>Keep creator, license, and source links with every image.</p></div><button type="button" className="admin-secondary-button" onClick={() => setDraft((current) => ({ ...current, images: [...current.images, { url: "", caption: "", creator: "", licenseName: "", licenseUrl: "", sourceUrl: "" }] }))}>ADD IMAGE +</button></div>
           <div className="admin-location-editor">{draft.images.map((image, index) => <div className="admin-location-row" key={`image-${index}`}><label>Upload album image<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={busy || uploading} onChange={(event) => { void uploadImage(event.currentTarget.files?.[0], "album", index); event.currentTarget.value = ""; }}/></label>{image.url && <div className="admin-image-preview"><img src={image.url} alt={image.caption || "Album image preview"}/></div>}<label>Image URL<input type="url" value={image.url} onChange={(event) => updateImage(index, { url: event.target.value })} required/></label><label>Caption<input value={image.caption ?? ""} onChange={(event) => updateImage(index, { caption: event.target.value })}/></label><label>Creator<input value={image.creator ?? ""} onChange={(event) => updateImage(index, { creator: event.target.value })}/></label><label>License<input value={image.licenseName ?? ""} onChange={(event) => updateImage(index, { licenseName: event.target.value })}/></label><label>License URL<input type="url" value={image.licenseUrl ?? ""} onChange={(event) => updateImage(index, { licenseUrl: event.target.value })}/></label><label>Source page URL<input type="url" value={image.sourceUrl ?? ""} onChange={(event) => updateImage(index, { sourceUrl: event.target.value })} required/></label><button type="button" className="admin-danger-button" onClick={() => setDraft((current) => ({ ...current, images: current.images.filter((_, rowIndex) => rowIndex !== index) }))}>REMOVE IMAGE</button></div>)}</div>
-          {uploadMessage && <p role="status" className="form-success">{uploadMessage}</p>}{error && <p role="alert" className="form-error">{error}</p>}{notice && <p role="status" className="form-success">{notice}</p>}
+          {uploading && <p role="status" className="form-success">Uploading image… {uploadProgress}%</p>}{uploadMessage && <p role="status" className="form-success">{uploadMessage}</p>}{error && <p role="alert" className="form-error">{error}</p>}{notice && <p role="status" className="form-success">{notice}</p>}
           <div className="admin-form-actions"><button className="admin-action-button" type="submit" disabled={busy}>{busy ? "SAVING…" : "SAVE PLANT RECORD ↗"}</button><button className="admin-secondary-button" type="button" onClick={add}>NEW RECORD</button></div>
         </form>
       </section>
